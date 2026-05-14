@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings — EventSpace</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="../index.html">Event<span>Space</span></a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse Events</a>
+      <a class="nav-link active" href="bookings.html">My Bookings</a>
+      <a class="nav-link" href="admin.html">Admin</a>
+    </div>
+    <div class="nav-actions">
+      <a class="btn-nav btn-nav-fill" href="admin.html">+ Create Event</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+  <section class="bookings-hero">
+    <div class="container">
+      <h1>My Bookings</h1>
+      <p>Enter your email address to view all your event bookings.</p>
+      <div class="email-lookup">
+        <input class="form-input" type="email" id="email-input" placeholder="your@email.com" onkeydown="if(event.key==='Enter')fetchBookings()">
+        <button class="btn btn-primary" id="lookup-btn" onclick="fetchBookings()">Look up →</button>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding: 40px 0;">
+    <div class="container">
+      <div id="bookings-result"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container"><strong>EventSpace</strong> — Built with Java Spring Boot + HTML/CSS/JS</div>
+  </footer>
+</div>
+
+<!-- Cancel / Detail Modal -->
+<div id="modal-root"></div>
+
+<script src="../js/utils.js"></script>
+<script src="../js/api.js"></script>
+<script>
+let currentBookings = [];
+
+async function fetchBookings() {
+  const email = document.getElementById('email-input').value.trim();
+  if (!email || !/\S+@\S+\.\S+/.test(email)) {
+    utils.showToast('Please enter a valid email address.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('lookup-btn');
+  utils.setLoading(btn, true, 'Searching…');
+
+  try {
+    currentBookings = await api.getMyBookings(email);
+    renderBookings(currentBookings);
+  } catch (e) {
+    utils.showToast('Failed to fetch bookings. Is the server running?', 'error');
+  } finally {
+    utils.setLoading(btn, false);
+  }
+}
+
+function renderBookings(bookings) {
+  const root = document.getElementById('bookings-result');
+  if (bookings.length === 0) {
+    root.innerHTML = `<div class="empty-state"><div class="emoji">🎟️</div><h3>No bookings found</h3><p>No bookings associated with this email address.</p></div>`;
+    return;
+  }
+
+  root.innerHTML = `
+    <div class="section-header">
+      <h2 class="section-title">Your Bookings</h2>
+      <span class="section-count">${bookings.length} booking${bookings.length !== 1 ? 's' : ''}</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      ${bookings.map(b => bookingCard(b)).join('')}
+    </div>`;
+}
+
+function bookingCard(b) {
+  const total = b.totalAmount === 0 ? 'Free' : `₹${b.totalAmount.toLocaleString('en-IN')}`;
+  const pillCls = b.status === 'CONFIRMED' ? 'pill-confirmed' : 'pill-cancelled';
+  return `
+  <div class="booking-card">
+    <div class="booking-card-icon">${b.event.icon || '🎪'}</div>
+    <div class="booking-card-info">
+      <h3>${b.event.name}</h3>
+      <p>${utils.formatDate(b.event.date)} · ${b.event.venue} · ${b.numberOfTickets} ticket${b.numberOfTickets > 1 ? 's' : ''}</p>
+      <span class="status-pill ${pillCls}">${b.status}</span>
+    </div>
+    <div class="booking-card-right">
+      <div class="ref-code">${b.bookingReference}</div>
+      <div class="amount">${total}</div>
+      ${b.status === 'CONFIRMED' ? `<button class="btn btn-danger btn-sm" style="margin-top:8px" onclick="cancelPrompt('${b.bookingReference}')">Cancel</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function cancelPrompt(ref) {
+  document.getElementById('modal-root').innerHTML = `
+  <div class="modal-overlay" id="overlay" onclick="closeModalOnBg(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Cancel Booking</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:15px;color:var(--text-muted);margin-bottom:24px;line-height:1.7">
+          Are you sure you want to cancel booking <strong>${ref}</strong>?<br>
+          Your seats will be released back to the event.
+        </p>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline" style="flex:1" onclick="closeModal()">Keep Booking</button>
+          <button class="btn btn-danger" style="flex:1" id="cancel-btn" onclick="doCancel('${ref}')">Yes, Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function doCancel(ref) {
+  const btn = document.getElementById('cancel-btn');
+  utils.setLoading(btn, true, 'Cancelling…');
+  try {
+    await api.cancelBooking(ref);
+    utils.showToast('Booking cancelled successfully.', 'success');
+    closeModal();
+    const email = document.getElementById('email-input').value.trim();
+    currentBookings = await api.getMyBookings(email);
+    renderBookings(currentBookings);
+  } catch (e) {
+    utils.setLoading(btn, false);
+    utils.showToast(e.message, 'error');
+  }
+}
+
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+function closeModalOnBg(e) { if (e.target.id === 'overlay') closeModal(); }
+</script>
+</body>
+</html>

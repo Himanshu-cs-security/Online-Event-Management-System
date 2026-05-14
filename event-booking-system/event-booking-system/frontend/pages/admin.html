@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — EventSpace</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="../index.html">Event<span>Space</span></a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse Events</a>
+      <a class="nav-link" href="bookings.html">My Bookings</a>
+      <a class="nav-link active" href="admin.html">Admin</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="admin-header">
+    <div class="container">
+      <h1>Admin Panel</h1>
+      <p>Manage events, view bookings, and monitor your platform.</p>
+    </div>
+  </div>
+
+  <div style="padding: 32px 0;">
+    <div class="container">
+
+      <!-- Stats Row -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:36px" id="stats-row">
+        <div class="stat-card" id="s-events"><strong>—</strong><span>Total Events</span></div>
+        <div class="stat-card" id="s-bookings"><strong>—</strong><span>Total Bookings</span></div>
+        <div class="stat-card" id="s-seats"><strong>—</strong><span>Seats Sold</span></div>
+        <div class="stat-card" id="s-revenue"><strong>—</strong><span>Total Revenue</span></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="switchTab('events', this)">Events</button>
+        <button class="admin-tab" onclick="switchTab('bookings', this)">All Bookings</button>
+        <button class="admin-tab" onclick="switchTab('create', this)">+ Create Event</button>
+      </div>
+
+      <!-- Events Tab -->
+      <div id="tab-events">
+        <div id="events-table-wrap">
+          <div class="page-loader"><div class="spin"></div>Loading events…</div>
+        </div>
+      </div>
+
+      <!-- Bookings Tab -->
+      <div id="tab-bookings" style="display:none">
+        <div id="bookings-table-wrap">
+          <div class="page-loader"><div class="spin"></div>Loading bookings…</div>
+        </div>
+      </div>
+
+      <!-- Create / Edit Tab -->
+      <div id="tab-create" style="display:none">
+        <div style="max-width:640px">
+          <h2 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:24px" id="form-heading">Create New Event</h2>
+          <form id="event-form" onsubmit="submitEvent(event)">
+            <input type="hidden" id="edit-id">
+
+            <div class="form-grid">
+              <div class="form-group" style="grid-column:1/-1">
+                <label class="form-label">Event name *</label>
+                <input class="form-input" id="f-name" type="text" placeholder="e.g. Summer Music Festival" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Category *</label>
+                <select class="form-select" id="f-category" required>
+                  <option value="">Select category</option>
+                  <option>Music</option><option>Tech</option><option>Art</option>
+                  <option>Food</option><option>Sports</option><option>Wellness</option>
+                  <option>Culture</option><option>Education</option><option>Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Icon (emoji)</label>
+                <input class="form-input" id="f-icon" type="text" placeholder="🎵" maxlength="4">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Date *</label>
+                <input class="form-input" id="f-date" type="date" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Time *</label>
+                <input class="form-input" id="f-time" type="time" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Venue *</label>
+                <input class="form-input" id="f-venue" type="text" placeholder="e.g. Blue Note Hall" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Location / City *</label>
+                <input class="form-input" id="f-location" type="text" placeholder="e.g. Chandigarh" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Price (₹) — 0 for free</label>
+                <input class="form-input" id="f-price" type="number" min="0" step="50" placeholder="0" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Total seats *</label>
+                <input class="form-input" id="f-seats" type="number" min="1" placeholder="100" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Organizer name</label>
+                <input class="form-input" id="f-organizer" type="text" placeholder="e.g. Rhythm Productions">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Organizer email</label>
+                <input class="form-input" id="f-org-email" type="email" placeholder="organizer@example.com">
+              </div>
+              <div class="form-group" style="grid-column:1/-1">
+                <label class="form-label">Description</label>
+                <textarea class="form-textarea" id="f-desc" rows="4" placeholder="Describe the event…"></textarea>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:8px">
+              <button type="submit" class="btn btn-primary" id="submit-btn">Create Event</button>
+              <button type="button" class="btn btn-outline" onclick="resetForm()">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container"><strong>EventSpace</strong> — Admin Panel</div>
+  </footer>
+</div>
+
+<div id="modal-root"></div>
+
+<style>
+.stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
+.stat-card strong { display: block; font-size: 26px; font-weight: 600; margin-bottom: 4px; }
+.stat-card span { font-size: 12px; color: var(--text-muted); }
+</style>
+
+<script src="../js/utils.js"></script>
+<script src="../js/api.js"></script>
+<script>
+let allEvents = [];
+let allBookings = [];
+
+async function init() {
+  await Promise.all([loadEvents(), loadAllBookings()]);
+  computeStats();
+}
+
+async function loadEvents() {
+  try {
+    allEvents = await api.getEvents();
+    renderEventsTable();
+  } catch {
+    document.getElementById('events-table-wrap').innerHTML =
+      `<div class="empty-state"><div class="emoji">⚠️</div><h3>Cannot connect to backend</h3><p>Ensure Java server is running on localhost:8080</p></div>`;
+  }
+}
+
+async function loadAllBookings() {
+  try {
+    const res = await fetch('http://localhost:8080/api/bookings/event/0');
+    // We'll collect bookings per event
+    let all = [];
+    for (const e of allEvents) {
+      const bs = await api.getBookingsByEvent ? [] : [];
+      // Use direct fetch
+      const r = await fetch(`http://localhost:8080/api/bookings/event/${e.id}`);
+      if (r.ok) { const data = await r.json(); all = all.concat(data); }
+    }
+    allBookings = all;
+    renderBookingsTable();
+  } catch { renderBookingsTable(); }
+}
+
+function computeStats() {
+  document.getElementById('s-events').querySelector('strong').textContent = allEvents.length;
+  const totalBooked = allEvents.reduce((s, e) => s + e.bookedSeats, 0);
+  document.getElementById('s-seats').querySelector('strong').textContent = totalBooked;
+  const revenue = allEvents.reduce((s, e) => s + (e.price * e.bookedSeats), 0);
+  document.getElementById('s-revenue').querySelector('strong').textContent = '₹' + revenue.toLocaleString('en-IN');
+  document.getElementById('s-bookings').querySelector('strong').textContent = allBookings.length || totalBooked;
+}
+
+function renderEventsTable() {
+  const wrap = document.getElementById('events-table-wrap');
+  if (allEvents.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><div class="emoji">📅</div><h3>No events yet</h3><p>Create your first event using the Create tab.</p></div>`;
+    return;
+  }
+  wrap.innerHTML = `
+  <div class="table-wrap">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Event</th><th>Date</th><th>Venue</th><th>Price</th>
+        <th>Seats</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${allEvents.map(e => {
+        const avail = e.totalSeats - e.bookedSeats;
+        const pct = Math.round((e.bookedSeats / e.totalSeats) * 100);
+        return `<tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:20px">${e.icon || '🎪'}</span>
+              <div>
+                <div style="font-weight:500;font-size:13px">${e.name}</div>
+                <div style="font-size:11px;color:var(--text-hint)">${e.category}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:12px">${utils.formatDate(e.date)}</td>
+          <td style="font-size:12px">${e.venue}</td>
+          <td style="font-size:13px;font-weight:500">${e.price === 0 ? 'Free' : '₹' + e.price.toLocaleString('en-IN')}</td>
+          <td>
+            <div style="font-size:12px;margin-bottom:4px">${e.bookedSeats}/${e.totalSeats} (${pct}%)</div>
+            <div class="progress-bar" style="margin:0;width:100px"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </td>
+          <td>
+            <span class="status-pill ${avail === 0 ? 'pill-cancelled' : 'pill-confirmed'}">
+              ${avail === 0 ? 'Sold Out' : avail + ' left'}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-outline btn-sm" onclick="editEvent(${e.id})">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deletePrompt(${e.id}, '${e.name.replace(/'/g,"\\'")}')">Delete</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>
+  </div>`;
+}
+
+function renderBookingsTable() {
+  const wrap = document.getElementById('bookings-table-wrap');
+  if (allBookings.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><div class="emoji">🎟️</div><h3>No bookings yet</h3><p>Bookings will appear here once users start booking events.</p></div>`;
+    return;
+  }
+  wrap.innerHTML = `
+  <div class="table-wrap">
+  <table class="admin-table">
+    <thead>
+      <tr><th>Reference</th><th>Name</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Booked At</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      ${allBookings.map(b => `
+      <tr>
+        <td style="font-size:12px;font-family:monospace">${b.bookingReference}</td>
+        <td>
+          <div style="font-size:13px;font-weight:500">${b.fullName}</div>
+          <div style="font-size:11px;color:var(--text-hint)">${b.email}</div>
+        </td>
+        <td style="font-size:12px">${b.event?.name || '—'}</td>
+        <td style="font-size:13px;text-align:center">${b.numberOfTickets}</td>
+        <td style="font-size:13px;font-weight:500">${b.totalAmount === 0 ? 'Free' : '₹' + b.totalAmount.toLocaleString('en-IN')}</td>
+        <td style="font-size:12px">${b.bookedAt ? utils.formatDateTime(b.bookedAt) : '—'}</td>
+        <td><span class="status-pill ${b.status === 'CONFIRMED' ? 'pill-confirmed' : 'pill-cancelled'}">${b.status}</span></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+  </div>`;
+}
+
+function switchTab(name, el) {
+  ['events','bookings','create'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  if (name === 'bookings' && allBookings.length === 0) loadAllBookings();
+}
+
+// ── Create / Edit ──────────────────────────────
+async function submitEvent(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  utils.setLoading(btn, true, 'Saving…');
+
+  const id = document.getElementById('edit-id').value;
+  const payload = {
+    name:          document.getElementById('f-name').value.trim(),
+    category:      document.getElementById('f-category').value,
+    icon:          document.getElementById('f-icon').value.trim() || '🎪',
+    date:          document.getElementById('f-date').value,
+    time:          document.getElementById('f-time').value,
+    venue:         document.getElementById('f-venue').value.trim(),
+    location:      document.getElementById('f-location').value.trim(),
+    price:         parseFloat(document.getElementById('f-price').value) || 0,
+    totalSeats:    parseInt(document.getElementById('f-seats').value),
+    organizerName: document.getElementById('f-organizer').value.trim(),
+    organizerEmail:document.getElementById('f-org-email').value.trim(),
+    description:   document.getElementById('f-desc').value.trim(),
+  };
+
+  try {
+    if (id) {
+      await api.updateEvent(id, payload);
+      utils.showToast('Event updated successfully!', 'success');
+    } else {
+      await api.createEvent(payload);
+      utils.showToast('Event created successfully!', 'success');
+    }
+    resetForm();
+    await loadEvents();
+    computeStats();
+    // Switch to events tab
+    document.querySelector('.admin-tab').click();
+  } catch (err) {
+    utils.showToast(err.message, 'error');
+  } finally {
+    utils.setLoading(btn, false);
+  }
+}
+
+function resetForm() {
+  document.getElementById('event-form').reset();
+  document.getElementById('edit-id').value = '';
+  document.getElementById('form-heading').textContent = 'Create New Event';
+  document.getElementById('submit-btn').textContent = 'Create Event';
+}
+
+async function editEvent(id) {
+  const e = allEvents.find(x => x.id === id);
+  if (!e) return;
+
+  // Switch to create tab
+  document.querySelectorAll('.admin-tab')[2].click();
+  document.getElementById('form-heading').textContent = 'Edit Event';
+  document.getElementById('submit-btn').textContent = 'Save Changes';
+  document.getElementById('edit-id').value = id;
+  document.getElementById('f-name').value     = e.name;
+  document.getElementById('f-category').value = e.category;
+  document.getElementById('f-icon').value     = e.icon || '';
+  document.getElementById('f-date').value     = e.date;
+  document.getElementById('f-time').value     = e.time;
+  document.getElementById('f-venue').value    = e.venue;
+  document.getElementById('f-location').value = e.location;
+  document.getElementById('f-price').value    = e.price;
+  document.getElementById('f-seats').value    = e.totalSeats;
+  document.getElementById('f-organizer').value  = e.organizerName || '';
+  document.getElementById('f-org-email').value  = e.organizerEmail || '';
+  document.getElementById('f-desc').value     = e.description || '';
+}
+
+function deletePrompt(id, name) {
+  document.getElementById('modal-root').innerHTML = `
+  <div class="modal-overlay" id="overlay" onclick="if(event.target.id==='overlay')closeModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Cancel Event</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:15px;color:var(--text-muted);line-height:1.7;margin-bottom:24px">
+          Are you sure you want to cancel <strong>${name}</strong>?<br>
+          The event will be marked as cancelled and hidden from users.
+        </p>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline" style="flex:1" onclick="closeModal()">Keep Event</button>
+          <button class="btn btn-danger" style="flex:1" id="del-btn" onclick="doDelete(${id})">Yes, Cancel It</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function doDelete(id) {
+  const btn = document.getElementById('del-btn');
+  utils.setLoading(btn, true, 'Cancelling…');
+  try {
+    await api.deleteEvent(id);
+    utils.showToast('Event cancelled.', 'success');
+    closeModal();
+    await loadEvents();
+    computeStats();
+  } catch (e) {
+    utils.showToast(e.message, 'error');
+    utils.setLoading(btn, false);
+  }
+}
+
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+// Set min date to today
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('f-date').min = new Date().toISOString().split('T')[0];
+});
+
+init();
+</script>
+</body>
+</html>
